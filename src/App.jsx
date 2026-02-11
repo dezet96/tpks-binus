@@ -1,22 +1,22 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Trophy, Star, Zap, Map as MapIcon, ArrowRight, ArrowLeft, XCircle, Clock, AlertCircle, Pause, Play, Flag, Rocket } from 'lucide-react';
+import { Trophy, Star, Zap, Map as MapIcon, ArrowRight, ArrowLeft, XCircle, Clock, AlertCircle, Pause, Play, Flag, Rocket, Heart } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
-// --- FONT INJECTION ---
+// --- FONT ---
 const fontLink = document.createElement("link");
-fontLink.href = "https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap";
+fontLink.href = "https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700&display=swap";
 fontLink.rel = "stylesheet";
 document.head.appendChild(fontLink);
 
-// --- SOUND ASSETS ---
+// --- SOUNDS ---
 const SOUNDS = {
   correct: "https://assets.mixkit.co/sfx/preview/mixkit-correct-answer-tone-2870.mp3",
   wrong: "https://assets.mixkit.co/sfx/preview/mixkit-game-show-wrong-answer-buzz-950.mp3",
   win: "https://assets.mixkit.co/sfx/preview/mixkit-winning-chimes-2015.mp3"
 };
 
-// --- DATA: QUESTION BANK ---
+// --- DATA ---
 const QUESTION_BANK = [
   { id: 1, category: "logic", question: "Semua mahasiswa Binus punya laptop. Sebagian peserta TPKS adalah mahasiswa Binus.", options: ["Semua peserta punya laptop", "Sebagian peserta punya laptop", "Semua pemilik laptop mahasiswa", "Tidak dapat disimpulkan"], correct: 1, explanation: "Karena ada peserta yang merupakan mahasiswa Binus (yang pasti punya laptop), maka sebagian peserta pasti punya laptop." },
   { id: 2, category: "logic", question: "Pintu A di kiri B. Pintu C di kanan B. Urutan dari kiri?", options: ["A - B - C", "C - B - A", "B - A - C", "A - C - B"], correct: 0, explanation: "Bayangin aja sejajar: A [kiri] B [kanan] C. Jadi urutannya A - B - C." },
@@ -61,502 +61,438 @@ const QUESTION_BANK = [
 ];
 
 const LEVEL_MAP = [
-  { id: 1, name: "Logika Dasar", category: "logic", color: "from-purple-400 to-purple-500", bgColor: "bg-purple-400", icon: "🧠" },
-  { id: 2, name: "Hutan Verbal", category: "verbal", color: "from-green-400 to-green-500", bgColor: "bg-green-400", icon: "📚" },
-  { id: 3, name: "Kota Angka", category: "numeric", color: "from-blue-400 to-blue-500", bgColor: "bg-blue-400", icon: "🔢" },
-  { id: 4, name: "Benteng Inggris", category: "english", color: "from-red-400 to-red-500", bgColor: "bg-red-400", icon: "🏰" },
-  { id: 5, name: "Kuil Karakter", category: "study", color: "from-yellow-400 to-yellow-500", bgColor: "bg-yellow-400", icon: "⛩️" },
-  { id: 6, name: "Ujian Akhir", category: "mix", color: "from-slate-600 to-slate-700", bgColor: "bg-slate-600", icon: "🏆" }
+  { id: 1, name: "Logika Dasar", category: "logic", color: "from-purple-400 to-indigo-500", icon: "🧩" },
+  { id: 2, name: "Hutan Verbal", category: "verbal", color: "from-emerald-400 to-green-600", icon: "📖" },
+  { id: 3, name: "Kota Angka", category: "numeric", color: "from-blue-400 to-cyan-500", icon: "🎯" },
+  { id: 4, name: "Benteng Inggris", category: "english", color: "from-rose-400 to-pink-500", icon: "🌉" },
+  { id: 5, name: "Kuil Karakter", category: "study", color: "from-amber-400 to-orange-500", icon: "🎭" },
+  { id: 6, name: "Ujian Akhir", category: "mix", color: "from-slate-500 to-slate-700", icon: "👑" }
 ];
 
-// --- COMPONENTS ---
+// --- MASKOT KELINCI UTUH (tidak terpotong) ---
+const RabbitMascot = ({ emotion = "happy", size = 140, className = "" }) => {
+  const isHappy = emotion === "happy";
+  
+  return (
+    <motion.div 
+      className={`relative ${className}`}
+      animate={isHappy ? { y: [0, -8, 0] } : { y: 0 }}
+      transition={{ repeat: Infinity, duration: 2.5, ease: "easeInOut" }}
+      style={{ width: size, height: size * 1.3 }} // Tinggi 130% untuk telinga
+    >
+      <svg viewBox="0 0 200 240" className="w-full h-full drop-shadow-2xl">
+        {/* ViewBox 200x240 - tinggi diperbesar untuk telinga */}
+        
+        {/* Shadow di bawah */}
+        <ellipse cx="100" cy="230" rx="50" ry="10" fill="#000" opacity="0.15" />
+        
+        {/* Body */}
+        <ellipse cx="100" cy="175" rx="55" ry="50" fill="#FFFAF5" stroke="#E8DDD5" strokeWidth="3"/>
+        
+        {/* Feet */}
+        <ellipse cx="70" cy="230" rx="18" ry="10" fill="#FFFAF5" stroke="#E8DDD5" strokeWidth="2"/>
+        <ellipse cx="130" cy="230" rx="18" ry="10" fill="#FFFAF5" stroke="#E8DDD5" strokeWidth="2"/>
+        
+        {/* Kepala - posisi Y=95 agar cukup ruang untuk telinga di atasnya */}
+        <circle cx="100" cy="95" r="60" fill="#FFFAF5" stroke="#E8DDD5" strokeWidth="3"/>
+        
+        {/* Telinga Kiri - posisi lebih tinggi (Y rendah) agar tidak terpotong */}
+        <g transform="translate(0, -10)">
+          {/* Telinga luar */}
+          <ellipse cx="65" cy="35" rx="18" ry="50" fill="#FFFAF5" stroke="#E8DDD5" strokeWidth="3" transform="rotate(-10 65 35)"/>
+          {/* Telinga dalam (pink) */}
+          <ellipse cx="65" cy="35" rx="10" ry="35" fill="#FFB7C5" opacity="0.6" transform="rotate(-10 65 35)"/>
+        </g>
+        
+        {/* Telinga Kanan */}
+        <g transform="translate(0, -10)">
+          <ellipse cx="135" cy="35" rx="18" ry="50" fill="#FFFAF5" stroke="#E8DDD5" strokeWidth="3" transform="rotate(10 135 35)"/>
+          <ellipse cx="135" cy="35" rx="10" ry="35" fill="#FFB7C5" opacity="0.6" transform="rotate(10 135 35)"/>
+        </g>
+        
+        {/* Wajah */}
+        <g transform="translate(0, 5)">
+          {/* Mata */}
+          {isHappy ? (
+            <>
+              <ellipse cx="80" cy="90" rx="12" ry="14" fill="#2D3748"/>
+              <ellipse cx="120" cy="90" rx="12" ry="14" fill="#2D3748"/>
+              <circle cx="84" cy="86" r="4" fill="white"/>
+              <circle cx="124" cy="86" r="4" fill="white"/>
+            </>
+          ) : (
+            <>
+              <path d="M 70 90 Q 80 82 90 90" stroke="#2D3748" strokeWidth="3" fill="none" strokeLinecap="round"/>
+              <path d="M 110 90 Q 120 82 130 90" stroke="#2D3748" strokeWidth="3" fill="none" strokeLinecap="round"/>
+            </>
+          )}
+          
+          {/* Pipi */}
+          <circle cx="55" cy="105" r="12" fill="#FFB7C5" opacity="0.4"/>
+          <circle cx="145" cy="105" r="12" fill="#FFB7C5" opacity="0.4"/>
+          
+          {/* Hidung */}
+          <path d="M 95 105 Q 100 102 105 105 Q 100 112 95 105" fill="#FF8FA3"/>
+          
+          {/* Mulut */}
+          {isHappy ? (
+            <path d="M 88 115 Q 100 125 112 115" stroke="#2D3748" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+          ) : (
+            <path d="M 95 120 Q 100 116 105 120" stroke="#2D3748" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+          )}
+        </g>
+        
+        {/* Tangan/Depan */}
+        <ellipse cx="85" cy="155" rx="15" ry="12" fill="#FFFAF5" stroke="#E8DDD5" strokeWidth="2"/>
+        <ellipse cx="115" cy="155" rx="15" ry="12" fill="#FFFAF5" stroke="#E8DDD5" strokeWidth="2"/>
+        
+        {/* Wortel jika happy */}
+        {isHappy && (
+          <g transform="translate(100, 160)">
+            <path d="M -6 -5 L 0 -30 L 6 -5 Z" fill="#FF8C42"/>
+            <path d="M -3 -20 L 0 -35 L 3 -20 Z" fill="#4ADE80"/>
+          </g>
+        )}
+      </svg>
+    </motion.div>
+  );
+};
 
-// Juicy Button
-const JuicyButton = ({ children, onClick, className = "", colorClass = "bg-teal-500", shadowClass = "border-b-4 border-teal-700", disabled = false }) => (
-  <button
-    onClick={onClick}
-    disabled={disabled}
-    className={`relative px-6 py-4 rounded-2xl font-bold text-white shadow-xl transition-all active:scale-95 active:shadow-md ${colorClass} ${shadowClass} ${className} ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:brightness-105'}`}
+// --- ORNAMEN BACKGROUND ---
+const Cloud = ({ className, delay = 0 }) => (
+  <motion.div 
+    className={`absolute ${className} opacity-70`}
+    animate={{ x: [0, 30, 0] }}
+    transition={{ repeat: Infinity, duration: 8, delay, ease: "easeInOut" }}
   >
-    {children}
-  </button>
+    <svg viewBox="0 0 100 60" className="w-full h-full">
+      <path d="M 25 45 Q 15 45 15 35 Q 15 20 30 20 Q 35 10 50 10 Q 65 10 70 20 Q 85 20 85 35 Q 85 45 75 45 Z" fill="white"/>
+    </svg>
+  </motion.div>
 );
 
-// Rabbit Illustration Component
-const RabbitIllustration = ({ className = "", size = 60, variant = "standing", flip = false }) => {
-  const style = flip ? { transform: 'scaleX(-1)' } : {};
+const Flower = ({ className, color = "pink", delay = 0 }) => {
+  const colors = {
+    pink: "#F472B6",
+    yellow: "#FBBF24",
+    purple: "#A78BFA",
+    white: "#FEF3C7"
+  };
   
-  if (variant === "sitting") {
-    return (
-      <svg width={size} height={size} viewBox="0 0 100 100" className={className} style={style}>
-        {/* Body */}
-        <ellipse cx="50" cy="70" rx="25" ry="20" fill="#FFF5F0" stroke="#E8DCD5" strokeWidth="2"/>
-        {/* Head */}
-        <circle cx="50" cy="45" r="22" fill="#FFF5F0" stroke="#E8DCD5" strokeWidth="2"/>
-        {/* Left Ear */}
-        <ellipse cx="38" cy="18" rx="8" ry="22" fill="#FFF5F0" stroke="#E8DCD5" strokeWidth="2"/>
-        <ellipse cx="38" cy="18" rx="4" ry="15" fill="#FFD1DC" opacity="0.6"/>
-        {/* Right Ear */}
-        <ellipse cx="62" cy="18" rx="8" ry="22" fill="#FFF5F0" stroke="#E8DCD5" strokeWidth="2"/>
-        <ellipse cx="62" cy="18" rx="4" ry="15" fill="#FFD1DC" opacity="0.6"/>
-        {/* Eyes */}
-        <circle cx="42" cy="42" r="4" fill="#2D3436"/>
-        <circle cx="58" cy="42" r="4" fill="#2D3436"/>
-        <circle cx="43" cy="41" r="1.5" fill="white"/>
-        <circle cx="59" cy="41" r="1.5" fill="white"/>
-        {/* Nose */}
-        <ellipse cx="50" cy="52" rx="4" ry="3" fill="#FFB7B2"/>
-        {/* Mouth */}
-        <path d="M 46 56 Q 50 60 54 56" stroke="#2D3436" strokeWidth="1.5" fill="none"/>
-        {/* Cheeks */}
-        <circle cx="35" cy="50" r="5" fill="#FFB7B2" opacity="0.3"/>
-        <circle cx="65" cy="50" r="5" fill="#FFB7B2" opacity="0.3"/>
-        {/* Whiskers */}
-        <line x1="30" y1="48" x2="20" y2="46" stroke="#CCC" strokeWidth="1"/>
-        <line x1="30" y1="52" x2="20" y2="54" stroke="#CCC" strokeWidth="1"/>
-        <line x1="70" y1="48" x2="80" y2="46" stroke="#CCC" strokeWidth="1"/>
-        <line x1="70" y1="52" x2="80" y2="54" stroke="#CCC" strokeWidth="1"/>
-        {/* Feet */}
-        <ellipse cx="35" cy="88" rx="10" ry="6" fill="#FFF5F0" stroke="#E8DCD5" strokeWidth="2"/>
-        <ellipse cx="65" cy="88" rx="10" ry="6" fill="#FFF5F0" stroke="#E8DCD5" strokeWidth="2"/>
-      </svg>
-    );
-  }
-
-  if (variant === "jumping") {
-    return (
-      <svg width={size} height={size} viewBox="0 0 100 100" className={className} style={style}>
-        {/* Body */}
-        <ellipse cx="50" cy="60" rx="22" ry="18" fill="#FFF5F0" stroke="#E8DCD5" strokeWidth="2" transform="rotate(-10 50 60)"/>
-        {/* Head */}
-        <circle cx="55" cy="38" r="20" fill="#FFF5F0" stroke="#E8DCD5" strokeWidth="2"/>
-        {/* Left Ear - flopping */}
-        <ellipse cx="42" cy="12" rx="7" ry="20" fill="#FFF5F0" stroke="#E8DCD5" strokeWidth="2" transform="rotate(-15 42 12)"/>
-        <ellipse cx="42" cy="12" rx="3.5" ry="13" fill="#FFD1DC" opacity="0.6" transform="rotate(-15 42 12)"/>
-        {/* Right Ear - flopping */}
-        <ellipse cx="68" cy="14" rx="7" ry="20" fill="#FFF5F0" stroke="#E8DCD5" strokeWidth="2" transform="rotate(20 68 14)"/>
-        <ellipse cx="68" cy="14" rx="3.5" ry="13" fill="#FFD1DC" opacity="0.6" transform="rotate(20 68 14)"/>
-        {/* Eyes - happy */}
-        <path d="M 48 36 Q 51 32 54 36" stroke="#2D3436" strokeWidth="2" fill="none"/>
-        <path d="M 58 36 Q 61 32 64 36" stroke="#2D3436" strokeWidth="2" fill="none"/>
-        {/* Nose */}
-        <ellipse cx="56" cy="44" rx="3" ry="2.5" fill="#FFB7B2"/>
-        {/* Mouth - big smile */}
-        <path d="M 50 48 Q 56 54 62 48" stroke="#2D3436" strokeWidth="1.5" fill="none"/>
-        {/* Cheeks */}
-        <circle cx="44" cy="42" r="4" fill="#FFB7B2" opacity="0.4"/>
-        <circle cx="68" cy="42" r="4" fill="#FFB7B2" opacity="0.4"/>
-        {/* Back legs */}
-        <ellipse cx="32" cy="78" rx="12" ry="8" fill="#FFF5F0" stroke="#E8DCD5" strokeWidth="2" transform="rotate(-30 32 78)"/>
-        {/* Front legs */}
-        <ellipse cx="70" cy="72" rx="8" ry="6" fill="#FFF5F0" stroke="#E8DCD5" strokeWidth="2" transform="rotate(20 70 72)"/>
-        {/* Tail */}
-        <circle cx="28" cy="65" r="8" fill="#FFF5F0" stroke="#E8DCD5" strokeWidth="2"/>
-      </svg>
-    );
-  }
-
-  // Default standing
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" className={className} style={style}>
-      {/* Body */}
-      <ellipse cx="50" cy="68" rx="20" ry="22" fill="#FFF5F0" stroke="#E8DCD5" strokeWidth="2"/>
-      {/* Head */}
-      <circle cx="50" cy="40" r="20" fill="#FFF5F0" stroke="#E8DCD5" strokeWidth="2"/>
-      {/* Left Ear */}
-      <ellipse cx="38" cy="12" rx="7" ry="20" fill="#FFF5F0" stroke="#E8DCD5" strokeWidth="2"/>
-      <ellipse cx="38" cy="12" rx="3.5" ry="13" fill="#FFD1DC" opacity="0.6"/>
-      {/* Right Ear */}
-      <ellipse cx="62" cy="12" rx="7" ry="20" fill="#FFF5F0" stroke="#E8DCD5" strokeWidth="2"/>
-      <ellipse cx="62" cy="12" rx="3.5" ry="13" fill="#FFD1DC" opacity="0.6"/>
-      {/* Eyes */}
-      <circle cx="43" cy="38" r="3.5" fill="#2D3436"/>
-      <circle cx="57" cy="38" r="3.5" fill="#2D3436"/>
-      <circle cx="44" cy="37" r="1.2" fill="white"/>
-      <circle cx="58" cy="37" r="1.2" fill="white"/>
-      {/* Nose */}
-      <ellipse cx="50" cy="46" rx="3.5" ry="2.5" fill="#FFB7B2"/>
-      {/* Mouth */}
-      <path d="M 46 50 Q 50 53 54 50" stroke="#2D3436" strokeWidth="1.5" fill="none"/>
-      {/* Cheeks */}
-      <circle cx="36" cy="44" r="4" fill="#FFB7B2" opacity="0.3"/>
-      <circle cx="64" cy="44" r="4" fill="#FFB7B2" opacity="0.3"/>
-      {/* Feet */}
-      <ellipse cx="38" cy="90" rx="9" ry="5" fill="#FFF5F0" stroke="#E8DCD5" strokeWidth="2"/>
-      <ellipse cx="62" cy="90" rx="9" ry="5" fill="#FFF5F0" stroke="#E8DCD5" strokeWidth="2"/>
-      {/* Tail */}
-      <circle cx="50" cy="88" r="6" fill="#FFF5F0" stroke="#E8DCD5" strokeWidth="2"/>
+    <motion.div 
+      className={`absolute ${className}`}
+      animate={{ rotate: [0, 10, -10, 0], scale: [1, 1.1, 1] }}
+      transition={{ repeat: Infinity, duration: 4, delay }}
+    >
+      <svg viewBox="0 0 30 30" className="w-full h-full">
+        <circle cx="15" cy="8" r="5" fill={colors[color] || colors.pink} opacity="0.8"/>
+        <circle cx="8" cy="15" r="5" fill={colors[color] || colors.pink} opacity="0.8"/>
+        <circle cx="22" cy="15" r="5" fill={colors[color] || colors.pink} opacity="0.8"/>
+        <circle cx="15" cy="22" r="5" fill={colors[color] || colors.pink} opacity="0.8"/>
+        <circle cx="15" cy="15" r="4" fill="#FEF3C7"/>
+      </svg>
+    </motion.div>
+  );
+};
+
+const GrassTuft = ({ className }) => (
+  <div className={`absolute ${className}`}>
+    <svg viewBox="0 0 20 20" className="w-full h-full">
+      <path d="M 10 20 Q 5 10 8 5 M 10 20 Q 10 8 10 3 M 10 20 Q 15 10 12 5" stroke="#4ADE80" strokeWidth="2" fill="none" opacity="0.6"/>
     </svg>
-  );
-};
+  </div>
+);
 
-// Mascot Component (for game screens)
-const Mascot = ({ emotion = "idle", size = "normal" }) => {
-  const sizeClass = size === "small" ? "w-16 h-16" : size === "medium" ? "w-24 h-24" : "w-28 h-28";
-  const variant = emotion === "happy" ? "jumping" : "sitting";
+const Butterfly = ({ className, color = "#F472B6" }) => (
+  <motion.div 
+    className={`absolute ${className}`}
+    animate={{ 
+      x: [0, 50, 30, 80, 0], 
+      y: [0, -30, -60, -30, 0],
+      rotate: [0, 45, -45, 0] 
+    }}
+    transition={{ repeat: Infinity, duration: 10, ease: "easeInOut" }}
+  >
+    <svg viewBox="0 0 24 24" className="w-full h-full">
+      <path d="M12 3C12 3 10 6 10 9C10 12 12 12 12 12C12 12 14 12 14 9C14 6 12 3 12 3Z" fill={color}/>
+      <path d="M12 12C12 12 8 10 4 12C2 13 2 16 4 18C6 20 10 18 12 16V12Z" fill={color} opacity="0.8"/>
+      <path d="M12 12C12 12 16 10 20 12C22 13 22 16 20 18C18 20 14 18 12 16V12Z" fill={color} opacity="0.8"/>
+    </svg>
+  </motion.div>
+);
 
-  return (
-    <div className={`${sizeClass} relative z-10`}>
-      <RabbitIllustration size={size === "small" ? 64 : size === "medium" ? 96 : 112} variant={variant} />
+// --- COMPONENTS UTAMA ---
+
+const JuicyButton = ({ children, onClick, className = "", colorClass = "bg-orange-400", shadowClass = "border-b-4 border-orange-600", disabled = false, icon: Icon }) => (
+  <motion.button
+    onClick={onClick}
+    disabled={disabled}
+    whileHover={{ scale: 1.03, y: -2 }}
+    whileTap={{ scale: 0.97 }}
+    className={`relative w-full px-6 py-4 rounded-2xl font-bold text-white shadow-xl transition-all ${colorClass} ${shadowClass} ${className} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+    style={{ fontFamily: 'Fredoka, sans-serif' }}
+  >
+    <div className="flex items-center justify-center gap-2">
+      {Icon && <Icon size={22} strokeWidth={3} />}
+      {children}
     </div>
-  );
-};
+  </motion.button>
+);
 
-// Confirmation Modal
 const ConfirmationModal = ({ isOpen, onClose, onConfirm, mode }) => {
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-white rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl relative overflow-hidden animate-in zoom-in-95 duration-200">
-        <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-teal-400 to-blue-500" />
-        <div className="mx-auto w-14 h-14 bg-teal-100 rounded-full flex items-center justify-center mb-4 text-teal-600">
-          <AlertCircle size={28} />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-md">
+      <motion.div 
+        initial={{ scale: 0.8, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        className="bg-white rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl relative overflow-hidden"
+      >
+        <div className="absolute top-0 left-0 w-full h-3 bg-gradient-to-r from-orange-400 to-pink-400" />
+        
+        <div className="flex justify-center -mt-4 mb-2">
+          <RabbitMascot size={120} emotion="happy" />
         </div>
-        <h3 className="text-xl font-bold text-slate-800 mb-2 font-['Quicksand']">Siap Ujian?</h3>
-        <p className="text-sm text-slate-500 mb-6">
-          {mode === 'exam' 
-            ? "40 Soal. 60 Menit. Tidak ada bantuan. Fokus ya!" 
-            : "10 Soal latihan. Santai aja, bisa liat jawaban."}
+        
+        <h3 className="text-2xl font-bold text-slate-800 mb-2" style={{ fontFamily: 'Fredoka, sans-serif' }}>
+          {mode === 'exam' ? "Siap Ujian?" : "Yuk Latihan!"}
+        </h3>
+        <p className="text-sm text-slate-500 mb-6 px-4">
+          {mode === 'exam' ? "40 Soal • 60 Menit • Semangat!" : "10 Soal santai dengan penjelasan lengkap"}
         </p>
+        
         <div className="flex gap-3">
-          <button onClick={onClose} className="flex-1 py-3 font-bold text-slate-400 hover:bg-slate-50 rounded-xl transition-colors">Nanti Dulu</button>
-          <button onClick={onConfirm} className="flex-1 py-3 font-bold bg-teal-500 text-white rounded-xl shadow-lg hover:bg-teal-600 transition-all">Gaskeun!</button>
+          <button onClick={onClose} className="flex-1 py-3 font-bold text-slate-400 hover:bg-slate-50 rounded-xl transition-colors">Nanti</button>
+          <button onClick={onConfirm} className="flex-1 py-3 font-bold bg-gradient-to-r from-orange-400 to-pink-400 text-white rounded-xl shadow-lg">Mulai! 🚀</button>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 };
 
-// Pause Overlay
 const PauseOverlay = ({ isPaused, onResume, onQuit }) => {
   if (!isPaused) return null;
   return (
-    <div className="absolute inset-0 z-40 bg-slate-800/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
-      <div className="bg-white/10 p-5 rounded-full mb-4 ring-4 ring-white/20">
-        <Pause size={40} className="text-white" fill="currentColor" />
-      </div>
-      <h2 className="text-2xl font-bold text-white mb-2 font-['Quicksand']">Mode Istirahat</h2>
-      <p className="text-slate-300 mb-6 text-sm max-w-xs">Waktu berhenti sementara!</p>
-      <div className="flex flex-col gap-3 w-full max-w-xs">
-        <JuicyButton onClick={onResume} className="w-full" colorClass="bg-teal-500" shadowClass="border-b-4 border-teal-700">
-          <Play size={18} className="inline mr-2" fill="currentColor"/> LANJUT
-        </JuicyButton>
-        <button onClick={onQuit} className="py-2 px-6 rounded-xl font-bold text-white/60 hover:text-white hover:bg-white/10 transition-colors text-sm">
-          Keluar
-        </button>
-      </div>
+    <div className="absolute inset-0 z-40 bg-slate-900/80 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
+      <motion.div initial={{scale:0.9}} animate={{scale:1}} className="bg-white rounded-3xl p-8 w-full max-w-xs">
+        <RabbitMascot size={100} emotion="idle" className="mx-auto mb-4" />
+        <h2 className="text-2xl font-bold text-slate-800 mb-2">Istirahat Dulu</h2>
+        <div className="space-y-3 mt-6">
+          <JuicyButton onClick={onResume} colorClass="bg-green-400" shadowClass="border-b-4 border-green-600" className="w-full">
+            <Play size={18} className="inline mr-2" fill="currentColor"/> Lanjutkan
+          </JuicyButton>
+          <button onClick={onQuit} className="w-full py-3 rounded-xl font-bold text-slate-400 hover:text-slate-600">Keluar</button>
+        </div>
+      </motion.div>
     </div>
   );
 };
-
-// Simple Cloud (no animation)
-const Cloud = ({ className }) => (
-  <div className={`absolute pointer-events-none ${className}`}>
-    <svg viewBox="0 0 100 60" className="w-14 h-9 text-white/40">
-      <ellipse cx="30" cy="40" rx="25" ry="15" fill="currentColor"/>
-      <ellipse cx="55" cy="35" rx="30" ry="20" fill="currentColor"/>
-      <ellipse cx="75" cy="42" rx="20" ry="12" fill="currentColor"/>
-    </svg>
-  </div>
-);
-
-// Simple Tree
-const Tree = ({ className, type = 1 }) => (
-  <div className={`absolute pointer-events-none ${className}`}>
-    {type === 1 ? (
-      <svg viewBox="0 0 40 60" className="w-5 h-8">
-        <polygon points="20,5 35,40 5,40" fill="#4ade80"/>
-        <polygon points="20,15 32,45 8,45" fill="#22c55e"/>
-        <rect x="16" y="40" width="8" height="15" fill="#a16207"/>
-      </svg>
-    ) : (
-      <svg viewBox="0 0 40 60" className="w-5 h-8">
-        <circle cx="20" cy="25" r="18" fill="#4ade80"/>
-        <circle cx="12" cy="20" r="10" fill="#22c55e"/>
-        <rect x="17" y="40" width="6" height="15" fill="#a16207"/>
-      </svg>
-    )}
-  </div>
-);
-
-// Bush decoration
-const Bush = ({ className }) => (
-  <div className={`absolute pointer-events-none ${className}`}>
-    <svg viewBox="0 0 50 30" className="w-8 h-5">
-      <ellipse cx="15" cy="22" rx="12" ry="8" fill="#22c55e"/>
-      <ellipse cx="25" cy="18" rx="14" ry="10" fill="#4ade80"/>
-      <ellipse cx="38" cy="22" rx="10" ry="7" fill="#22c55e"/>
-    </svg>
-  </div>
-);
 
 // --- SCREENS ---
 
-// A. Home Screen
-const HomeScreen = ({ onStart, userStats }) => {
-  return (
-    <div className="h-full w-full overflow-y-auto bg-gradient-to-b from-teal-50 via-white to-orange-50">
-      <div className="min-h-full flex flex-col items-center justify-center px-6 py-8">
-        <div className="text-center mb-6">
-          <RabbitIllustration size={100} variant="jumping" className="mx-auto" />
-          <h1 className="text-3xl md:text-4xl font-bold text-slate-800 tracking-tight mt-4 font-['Quicksand']">
-            TPKS <span className="text-teal-500">SPARK</span>
-          </h1>
-          <p className="text-slate-400 font-semibold text-sm md:text-base mt-1">Latihan Soal Binus Paling Seru!</p>
+const HomeScreen = ({ onStart, userStats }) => (
+  <div className="h-full w-full relative overflow-hidden bg-gradient-to-b from-sky-200 via-green-50 to-emerald-100">
+    {/* Ornaments */}
+    <Cloud className="top-8 left-4 w-24" delay={0} />
+    <Cloud className="top-16 right-8 w-32" delay={2} />
+    <Cloud className="top-32 left-1/3 w-20" delay={4} />
+    
+    <Flower className="bottom-20 left-8 w-8" color="pink" />
+    <Flower className="bottom-32 right-12 w-6" color="yellow" delay={1} />
+    <Flower className="bottom-16 right-1/4 w-7" color="purple" delay={0.5} />
+    <GrassTuft className="bottom-10 left-16 w-6" />
+    <GrassTuft className="bottom-14 right-20 w-8" />
+    <Butterfly className="top-1/3 left-10 w-6" color="#F472B6" />
+    <Butterfly className="bottom-1/3 right-16 w-5" color="#60A5FA" delay={3} />
+    
+    <div className="relative z-10 h-full flex flex-col items-center justify-center px-6 py-8">
+      <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="text-center mb-6">
+        <div className="flex justify-center mb-2">
+          <RabbitMascot size={160} emotion="happy" />
         </div>
+        <h1 className="text-4xl md:text-5xl font-bold text-slate-800 tracking-tight" style={{ fontFamily: 'Fredoka, sans-serif' }}>
+          TPKS <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-pink-500">SPARK</span>
+        </h1>
+        <p className="text-slate-600 font-semibold mt-2 bg-white/60 px-4 py-1 rounded-full inline-block">
+          🐰 Belajar seru bareng kelinci kecil!
+        </p>
+      </motion.div>
 
-        <div className="grid grid-cols-2 gap-3 w-full max-w-xs mb-6">
-          <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-lg flex flex-col items-center">
-            <div className="p-2 bg-orange-100 text-orange-500 rounded-xl mb-1">
-              <Zap size={20} fill="currentColor" />
-            </div>
-            <div className="text-2xl font-bold text-slate-700 font-['Quicksand']">{userStats.streak}</div>
-            <div className="text-[10px] text-slate-400 font-bold uppercase">Streak</div>
+      <div className="grid grid-cols-2 gap-4 w-full max-w-xs mb-8">
+        <motion.div whileHover={{ scale: 1.05 }} className="bg-white/80 backdrop-blur p-4 rounded-3xl border-2 border-orange-100 shadow-xl text-center">
+          <div className="p-2 bg-orange-100 text-orange-500 rounded-2xl mb-2 inline-block">
+            <Zap size={24} fill="currentColor" />
           </div>
-          <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-lg flex flex-col items-center">
-            <div className="p-2 bg-yellow-100 text-yellow-500 rounded-xl mb-1">
-              <Star size={20} fill="currentColor" />
-            </div>
-            <div className="text-2xl font-bold text-slate-700 font-['Quicksand']">{userStats.xp}</div>
-            <div className="text-[10px] text-slate-400 font-bold uppercase">XP</div>
+          <div className="text-3xl font-bold text-slate-700">{userStats.streak}</div>
+          <div className="text-xs text-slate-400 font-bold">STREAK</div>
+        </motion.div>
+        <motion.div whileHover={{ scale: 1.05 }} className="bg-white/80 backdrop-blur p-4 rounded-3xl border-2 border-yellow-100 shadow-xl text-center">
+          <div className="p-2 bg-yellow-100 text-yellow-500 rounded-2xl mb-2 inline-block">
+            <Star size={24} fill="currentColor" />
           </div>
-        </div>
+          <div className="text-3xl font-bold text-slate-700">{userStats.xp}</div>
+          <div className="text-xs text-slate-400 font-bold">XP</div>
+        </motion.div>
+      </div>
 
-        <div className="w-full max-w-xs space-y-3">
-          <JuicyButton 
-            onClick={() => onStart('map')} 
-            className="w-full flex items-center justify-center gap-2 text-base"
-            colorClass="bg-gradient-to-r from-teal-400 to-teal-500"
-            shadowClass="border-b-4 border-teal-600"
-          >
-            <MapIcon size={20} strokeWidth={2.5} /> MULAI PETUALANGAN
-          </JuicyButton>
-          
-          <JuicyButton 
-            onClick={() => onStart('exam_confirm')} 
-            className="w-full flex items-center justify-center gap-2 text-base"
-            colorClass="bg-gradient-to-r from-slate-600 to-slate-700"
-            shadowClass="border-b-4 border-slate-800"
-          >
-            <Trophy size={20} strokeWidth={2.5} /> SIMULASI UJIAN
-          </JuicyButton>
-        </div>
-
-        <p className="mt-6 text-xs text-slate-300">versi 1.0 • Made with ❤️</p>
+      <div className="w-full max-w-xs space-y-3">
+        <JuicyButton onClick={() => onStart('map')} colorClass="bg-gradient-to-r from-teal-400 to-emerald-400" shadowClass="border-b-4 border-teal-600" icon={MapIcon}>
+          Petualangan
+        </JuicyButton>
+        <JuicyButton onClick={() => onStart('exam_confirm')} colorClass="bg-gradient-to-r from-violet-400 to-purple-400" shadowClass="border-b-4 border-violet-600" icon={Trophy}>
+          Ujian Nasional
+        </JuicyButton>
       </div>
     </div>
-  );
-};
+  </div>
+);
 
-// B. Map Screen - CURVED PATH, START atas, FINISH bawah dengan padding
+// MAP SCREEN YANG RAPIH DENGAN BANYAK ORNAMEN
 const MapScreen = ({ onLevelSelect, onBack }) => {
-  // Node positions (percentage)
+  // Layout zigzag yang rapi
   const nodes = [
-    { x: 50, y: 6 },   // START
-    { x: 22, y: 16 },  // Level 1
-    { x: 78, y: 26 },  // Level 2
-    { x: 25, y: 36 },  // Level 3
-    { x: 75, y: 46 },  // Level 4
-    { x: 28, y: 56 },  // Level 5
-    { x: 72, y: 66 },  // Level 6
-    { x: 50, y: 78 },  // FINISH
+    { x: 50, y: 8, type: 'start' },
+    { x: 25, y: 22, type: 'level', level: LEVEL_MAP[0], side: 'left' },
+    { x: 75, y: 32, type: 'level', level: LEVEL_MAP[1], side: 'right' },
+    { x: 25, y: 42, type: 'level', level: LEVEL_MAP[2], side: 'left' },
+    { x: 75, y: 52, type: 'level', level: LEVEL_MAP[3], side: 'right' },
+    { x: 25, y: 62, type: 'level', level: LEVEL_MAP[4], side: 'left' },
+    { x: 75, y: 72, type: 'level', level: LEVEL_MAP[5], side: 'right' },
+    { x: 50, y: 85, type: 'finish' },
   ];
 
-  // Generate curved SVG path using quadratic bezier curves
-  const generateCurvedPath = () => {
-    let path = `M ${nodes[0].x} ${nodes[0].y}`;
-    
-    for (let i = 1; i < nodes.length; i++) {
-      const prev = nodes[i - 1];
-      const curr = nodes[i];
-      
-      // Control point for curve - creates a nice S-curve
-      const cpX = (prev.x + curr.x) / 2;
-      const cpY = prev.y + (curr.y - prev.y) * 0.8;
-      
-      path += ` Q ${prev.x} ${(prev.y + curr.y) / 2}, ${cpX} ${(prev.y + curr.y) / 2}`;
-      path += ` T ${curr.x} ${curr.y}`;
-    }
-    
-    return path;
-  };
-
-  // Simpler curved path using smooth curves
-  const simpleCurvedPath = () => {
-    let path = `M ${nodes[0].x} ${nodes[0].y}`;
-    
-    for (let i = 1; i < nodes.length; i++) {
-      const curr = nodes[i];
-      const prev = nodes[i - 1];
-      
-      // Control points for smooth S-curve
-      const cp1x = prev.x;
-      const cp1y = prev.y + (curr.y - prev.y) * 0.5;
-      const cp2x = curr.x;
-      const cp2y = prev.y + (curr.y - prev.y) * 0.5;
-      
-      path += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${curr.x} ${curr.y}`;
-    }
-    
-    return path;
-  };
-
   return (
-    <div className="h-full w-full flex flex-col bg-gradient-to-b from-sky-400 via-sky-300 to-green-300 relative overflow-hidden">
+    <div className="h-full w-full flex flex-col relative overflow-hidden bg-gradient-to-b from-sky-300 via-green-200 to-emerald-300">
+      {/* Background Pattern */}
+      <div className="absolute inset-0 opacity-20" style={{
+        backgroundImage: `radial-gradient(circle at 20% 30%, white 2px, transparent 2px),
+                          radial-gradient(circle at 80% 70%, white 1.5px, transparent 1.5px),
+                          radial-gradient(circle at 40% 80%, white 1px, transparent 1px)`,
+        backgroundSize: '50px 50px, 30px 30px, 70px 70px'
+      }} />
+      
+      {/* Floating Ornaments */}
+      <Cloud className="top-4 left-4 w-28" delay={0} />
+      <Cloud className="top-12 right-6 w-36" delay={3} />
+      <Cloud className="top-[30%] left-2 w-20" delay={1.5} />
+      <Cloud className="top-[55%] right-4 w-24" delay={2} />
+      <Cloud className="bottom-[20%] left-8 w-32" delay={4} />
+      
+      {/* Side Ornaments */}
+      <div className="absolute left-0 top-0 bottom-0 w-20 overflow-hidden">
+        <Flower className="top-[15%] left-2 w-10" color="yellow" delay={0} />
+        <Flower className="top-[35%] left-6 w-8" color="pink" delay={0.5} />
+        <Flower className="top-[55%] left-3 w-6" color="purple" delay={1} />
+        <Flower className="top-[75%] left-5 w-9" color="white" delay={1.5} />
+        <GrassTuft className="top-[25%] left-8 w-8" />
+        <GrassTuft className="top-[45%] left-4 w-6" />
+        <GrassTuft className="top-[65%] left-7 w-7" />
+        <GrassTuft className="top-[85%] left-3 w-8" />
+      </div>
+      
+      <div className="absolute right-0 top-0 bottom-0 w-20 overflow-hidden">
+        <Flower className="top-[20%] right-4 w-8" color="pink" delay={0.3} />
+        <Flower className="top-[40%] right-2 w-10" color="yellow" delay={0.8} />
+        <Flower className="top-[60%] right-6 w-7" color="white" delay={1.3} />
+        <Flower className="top-[80%] right-3 w-9" color="purple" delay={1.8} />
+        <GrassTuft className="top-[30%] right-5 w-7" />
+        <GrassTuft className="top-[50%] right-3 w-8" />
+        <GrassTuft className="top-[70%] right-6 w-6" />
+        <GrassTuft className="top-[90%] right-4 w-7" />
+      </div>
+      
+      {/* Butterflies */}
+      <Butterfly className="top-[20%] left-[15%] w-6" color="#F472B6" />
+      <Butterfly className="top-[50%] right-[15%] w-5" color="#60A5FA" delay={3} />
+      <Butterfly className="bottom-[30%] left-[20%] w-7" color="#FBBF24" delay={5} />
+
       {/* Header */}
-      <div className="flex-shrink-0 bg-white/90 backdrop-blur-lg px-4 py-3 z-40 border-b border-white/50 flex items-center shadow-lg">
-        <button onClick={onBack} className="p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition-colors">
-          <ArrowLeft size={22} strokeWidth={3} />
-        </button>
-        <span className="font-bold text-lg text-slate-700 ml-3 font-['Quicksand']">🗺️ Peta Petualangan</span>
-      </div>
-
-      {/* Decorations - Static */}
-      <Cloud className="top-16 left-2" />
-      <Cloud className="top-24 right-6" />
-      <Cloud className="top-[35%] left-1" />
-      <Cloud className="top-[50%] right-3" />
-      
-      <Tree className="top-[18%] left-[5%]" type={1} />
-      <Tree className="top-[30%] right-[8%]" type={2} />
-      <Tree className="top-[45%] left-[8%]" type={1} />
-      <Tree className="top-[58%] right-[5%]" type={2} />
-      <Tree className="top-[70%] left-[3%]" type={1} />
-      
-      <Bush className="top-[22%] right-[12%]" />
-      <Bush className="top-[40%] left-[12%]" />
-      <Bush className="top-[62%] right-[15%]" />
-
-      {/* Rabbit Decorations */}
-      <div className="absolute top-[25%] right-[3%] pointer-events-none opacity-60">
-        <RabbitIllustration size={35} variant="sitting" />
-      </div>
-      <div className="absolute top-[52%] left-[2%] pointer-events-none opacity-60">
-        <RabbitIllustration size={30} variant="standing" flip />
-      </div>
-      <div className="absolute top-[75%] right-[5%] pointer-events-none opacity-50">
-        <RabbitIllustration size={28} variant="sitting" flip />
+      <div className="flex-shrink-0 bg-white/90 backdrop-blur-lg px-4 py-3 z-40 border-b border-white/50 shadow-lg flex items-center">
+        <motion.button whileTap={{ scale: 0.9 }} onClick={onBack} className="p-2 rounded-xl hover:bg-slate-100 text-slate-600">
+          <ArrowLeft size={24} strokeWidth={3} />
+        </motion.button>
+        <span className="font-bold text-xl text-slate-700 ml-3" style={{ fontFamily: 'Fredoka, sans-serif' }}>🗺️ Peta Petualangan</span>
       </div>
 
       {/* Map Content */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden relative">
-        <div className="relative w-full" style={{ height: '750px' }}>
+      <div className="flex-1 overflow-y-auto overflow-x-hidden relative z-10">
+        <div className="relative w-full" style={{ height: '900px' }}>
           
-          {/* Curved Road Path SVG */}
-          <svg 
-            className="absolute inset-0 w-full h-full pointer-events-none" 
-            viewBox="0 0 100 85"
-            preserveAspectRatio="xMidYMid meet"
-          >
-            {/* Road Shadow */}
-            <path
-              d={simpleCurvedPath()}
-              fill="none"
-              stroke="#92400e"
-              strokeWidth="6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity="0.25"
-              transform="translate(0.3, 0.8)"
-            />
-            {/* Main Road - Yellow */}
-            <path
-              d={simpleCurvedPath()}
-              fill="none"
-              stroke="#fbbf24"
-              strokeWidth="4.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            {/* Road Center Dashes - White */}
-            <path
-              d={simpleCurvedPath()}
-              fill="none"
-              stroke="#fef3c7"
-              strokeWidth="0.8"
-              strokeLinecap="round"
-              strokeDasharray="2 2"
-            />
+          {/* Path SVG */}
+          <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 90" preserveAspectRatio="xMidYMid meet">
+            {/* Shadow Path */}
+            <path d="M 50 8 Q 25 15 25 22 Q 25 27 75 32 Q 75 37 25 42 Q 25 47 75 52 Q 75 57 25 62 Q 25 67 75 72 Q 75 77 50 85" 
+                  fill="none" stroke="#92400e" strokeWidth="4" strokeLinecap="round" opacity="0.2" transform="translate(0.3, 0.5)"/>
+            {/* Main Path - Stone Road */}
+            <path d="M 50 8 Q 25 15 25 22 Q 25 27 75 32 Q 75 37 25 42 Q 25 47 75 52 Q 75 57 25 62 Q 25 67 75 72 Q 75 77 50 85" 
+                  fill="none" stroke="#FCD34D" strokeWidth="3" strokeLinecap="round" strokeDasharray="1 1"/>
+            {/* Center Line */}
+            <path d="M 50 8 Q 25 15 25 22 Q 25 27 75 32 Q 75 37 25 42 Q 25 47 75 52 Q 75 57 25 62 Q 25 67 75 72 Q 75 77 50 85" 
+                  fill="none" stroke="#F59E0B" strokeWidth="0.5" strokeDasharray="1 1" opacity="0.5"/>
           </svg>
 
-          {/* START Marker */}
-          <div 
-            className="absolute z-20"
-            style={{ left: `${nodes[0].x}%`, top: `${nodes[0].y}%`, transform: 'translate(-50%, -50%)' }}
-          >
-            <div className="flex flex-col items-center">
-              <div className="bg-green-500 text-white px-3 py-1 rounded-full text-[10px] font-bold shadow-lg mb-1.5 flex items-center gap-1">
-                <Rocket size={10} /> START
-              </div>
-              <div className="bg-gradient-to-br from-green-400 to-green-500 rounded-full p-2.5 shadow-lg border-3 border-white">
-                <Rocket size={18} className="text-white" />
-              </div>
-            </div>
-          </div>
-
-          {/* Level Nodes */}
-          {LEVEL_MAP.map((level, index) => {
-            const point = nodes[index + 1];
-            if (!point) return null;
-            
-            const isLeft = point.x < 50;
-            
-            return (
-              <div
-                key={level.id}
-                className="absolute z-20"
-                style={{ left: `${point.x}%`, top: `${point.y}%`, transform: 'translate(-50%, -50%)' }}
-              >
-                <button
-                  onClick={() => onLevelSelect(level)}
-                  className="relative group transition-transform hover:scale-110 active:scale-95"
-                >
-                  {/* Node Circle */}
-                  <div className={`relative w-12 h-12 rounded-full bg-gradient-to-br ${level.color} flex items-center justify-center text-xl shadow-lg border-3 border-white`}>
-                    {level.icon}
+          {/* Nodes */}
+          {nodes.map((node, idx) => (
+            <div key={idx} className="absolute z-20" style={{ left: `${node.x}%`, top: `${node.y}%`, transform: 'translate(-50%, -50%)' }}>
+              {node.type === 'start' && (
+                <motion.div animate={{ scale: [1, 1.1, 1] }} transition={{ repeat: Infinity, duration: 2 }}>
+                  <div className="bg-white rounded-full p-3 shadow-xl border-4 border-green-400">
+                    <Rocket size={28} className="text-green-500" />
                   </div>
-                  
-                  {/* Star Badge */}
-                  <div className="absolute -top-0.5 -right-0.5 bg-yellow-400 rounded-full p-0.5 shadow border-2 border-white">
-                    <Star size={8} fill="white" className="text-white" />
+                  <div className="bg-green-500 text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg mt-2 text-center font-bold">START</div>
+                </motion.div>
+              )}
+              
+              {node.type === 'finish' && (
+                <motion.div animate={{ rotate: [0, 10, -10, 0] }} transition={{ repeat: Infinity, duration: 3 }}>
+                  <div className="bg-gradient-to-br from-amber-400 to-orange-500 rounded-full p-4 shadow-xl border-4 border-white">
+                    <Trophy size={36} className="text-white" fill="currentColor" />
+                  </div>
+                  <div className="bg-gradient-to-r from-amber-500 to-orange-500 text-white px-4 py-1 rounded-full text-xs font-bold shadow-lg mt-2 text-center">FINISH</div>
+                </motion.div>
+              )}
+              
+              {node.type === 'level' && (
+                <motion.button whileHover={{ scale: 1.15 }} whileTap={{ scale: 0.95 }} onClick={() => onLevelSelect(node.level)} className="relative group">
+                  <div className={`w-16 h-16 rounded-full bg-gradient-to-br ${node.level.color} flex items-center justify-center text-3xl shadow-xl border-4 border-white transition-all group-hover:rotate-12 group-hover:shadow-2xl`}>
+                    {node.level.icon}
+                  </div>
+                  <div className="absolute -top-2 -right-2 bg-yellow-400 rounded-full p-1.5 shadow-lg border-2 border-white animate-pulse">
+                    <Star size={14} fill="white" className="text-white" />
                   </div>
                   
                   {/* Label */}
-                  <div className={`absolute top-1/2 -translate-y-1/2 whitespace-nowrap ${isLeft ? 'left-full ml-2' : 'right-full mr-2'}`}>
-                    <div className="bg-white/95 backdrop-blur px-2 py-1 rounded-lg shadow-lg border border-slate-100">
-                      <div className="text-[10px] font-bold text-slate-700 font-['Quicksand']">{level.name}</div>
-                      <div className="text-[8px] text-slate-400 font-semibold">10 Soal</div>
+                  <div className={`absolute top-1/2 -translate-y-1/2 whitespace-nowrap ${node.side === 'left' ? 'left-full ml-4' : 'right-full mr-4'}`}>
+                    <div className="bg-white rounded-2xl px-4 py-2 shadow-lg border-2 border-slate-100">
+                      <div className="text-sm font-bold text-slate-700" style={{ fontFamily: 'Fredoka, sans-serif' }}>{node.level.name}</div>
+                      <div className="text-[10px] text-slate-400 font-bold">Level {node.level.id} • 10 Soal</div>
                     </div>
                   </div>
-                </button>
-              </div>
-            );
-          })}
-
-          {/* FINISH Marker - dengan padding lebih */}
-          <div 
-            className="absolute z-20"
-            style={{ left: `${nodes[nodes.length - 1].x}%`, top: `${nodes[nodes.length - 1].y}%`, transform: 'translate(-50%, -50%)' }}
-          >
-            <div className="flex flex-col items-center">
-              <div className="bg-gradient-to-br from-amber-400 to-orange-500 rounded-full p-3 shadow-lg border-3 border-white">
-                <Trophy size={22} className="text-white" fill="currentColor" />
-              </div>
-              <div className="mt-1.5 bg-gradient-to-r from-amber-500 to-orange-500 text-white px-3 py-1 rounded-full text-[10px] font-bold shadow-lg flex items-center gap-1">
-                <Flag size={9} fill="currentColor" /> FINISH
-              </div>
+                </motion.button>
+              )}
             </div>
-          </div>
+          ))}
 
-          {/* Bottom padding area */}
-          <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-green-400/60 to-transparent pointer-events-none" />
+          {/* Decorative Small Rabbits */}
+          <div className="absolute top-[18%] left-[8%] opacity-40">
+            <RabbitMascot size={60} emotion="idle" />
+          </div>
+          <div className="absolute top-[38%] right-[6%] opacity-40">
+            <RabbitMascot size={50} emotion="happy" />
+          </div>
+          <div className="absolute top-[58%] left-[7%] opacity-40">
+            <RabbitMascot size={55} emotion="idle" />
+          </div>
+          <div className="absolute bottom-[25%] right-[10%] opacity-40">
+            <RabbitMascot size={45} emotion="happy" />
+          </div>
         </div>
       </div>
     </div>
   );
 };
 
-// C. Game Screen
 const GameScreen = ({ config, onFinish, onBack }) => {
   const [queue, setQueue] = useState([]);
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -565,46 +501,28 @@ const GameScreen = ({ config, onFinish, onBack }) => {
   const [showFeedback, setShowFeedback] = useState(false);
   const [score, setScore] = useState(0);
   const [timeLeft, setTimeLeft] = useState(config.mode === 'exam' ? 3600 : null);
-  const [mascotState, setMascotState] = useState("idle");
-  const [isPaused, setIsPaused] = useState(false); 
-
-  const audioRef = useRef(new Audio());
-  const playSound = (type) => {
-    audioRef.current.src = SOUNDS[type];
-    audioRef.current.volume = 0.5;
-    audioRef.current.play().catch(() => {});
-  };
+  const [mascotEmotion, setMascotEmotion] = useState("happy");
+  const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
-    let pool = [];
-    if (config.mode === 'exam' || config.category === 'mix') {
-      pool = [...QUESTION_BANK];
-    } else {
-      pool = QUESTION_BANK.filter(q => q.category === config.category);
-    }
-    
+    let pool = config.mode === 'exam' || config.category === 'mix' 
+      ? [...QUESTION_BANK] 
+      : QUESTION_BANK.filter(q => q.category === config.category);
     const count = config.mode === 'exam' ? 40 : 10;
-    let finalPool = [...pool];
-    while(finalPool.length < count) {
-        finalPool = [...finalPool, ...pool];
-    }
-    
-    const shuffled = finalPool.sort(() => 0.5 - Math.random()).slice(0, count);
-    setQueue(shuffled);
+    while(pool.length < count) pool = [...pool, ...pool];
+    setQueue(pool.sort(() => 0.5 - Math.random()).slice(0, count));
   }, [config]);
 
   useEffect(() => {
     if (config.mode === 'exam' && timeLeft > 0 && !isPaused) {
       const timer = setInterval(() => setTimeLeft(t => t - 1), 1000);
       return () => clearInterval(timer);
-    } else if (timeLeft === 0) {
-      finishGame();
-    }
-  }, [timeLeft, isPaused, config.mode]); 
+    } else if (timeLeft === 0) finishGame();
+  }, [timeLeft, isPaused, config.mode]);
 
   const handleAnswer = (idx) => {
     if (showFeedback && config.mode === 'practice') return;
-    if (isPaused) return; 
+    if (isPaused) return;
 
     setSelectedOpt(idx);
     const correct = idx === queue[currentIdx].correct;
@@ -613,17 +531,15 @@ const GameScreen = ({ config, onFinish, onBack }) => {
     if (config.mode === 'practice') {
       if (correct) {
         setScore(s => s + 10);
-        setMascotState("happy");
-        playSound('correct');
-        confetti({ particleCount: 30, spread: 50, origin: { y: 0.6 } });
+        setMascotEmotion("happy");
+        confetti({ particleCount: 50, spread: 70, origin: { y: 0.6 }, colors: ['#4ade80', '#f472b6', '#fbbf24'] });
       } else {
-        setMascotState("sad");
-        playSound('wrong');
+        setMascotEmotion("sad");
       }
       setShowFeedback(true);
     } else {
       if (correct) setScore(s => s + 5);
-      setTimeout(() => nextQuestion(), 200);
+      setTimeout(() => nextQuestion(), 300);
     }
   };
 
@@ -632,7 +548,7 @@ const GameScreen = ({ config, onFinish, onBack }) => {
       setCurrentIdx(i => i + 1);
       setSelectedOpt(null);
       setShowFeedback(false);
-      setMascotState("idle");
+      setMascotEmotion("happy");
       setIsCorrect(null);
     } else {
       finishGame();
@@ -644,8 +560,8 @@ const GameScreen = ({ config, onFinish, onBack }) => {
   };
 
   if (queue.length === 0) return (
-    <div className="flex h-full items-center justify-center bg-slate-50">
-      <div className="animate-spin rounded-full h-10 w-10 border-b-4 border-teal-500"></div>
+    <div className="flex h-full items-center justify-center bg-gradient-to-b from-orange-50 to-white">
+      <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1 }} className="w-12 h-12 border-4 border-orange-200 border-t-orange-400 rounded-full" />
     </div>
   );
 
@@ -653,161 +569,162 @@ const GameScreen = ({ config, onFinish, onBack }) => {
   const progress = ((currentIdx + 1) / queue.length) * 100;
 
   return (
-    <div className="flex flex-col h-full bg-gradient-to-b from-slate-50 to-white relative overflow-hidden">
+    <div className="flex flex-col h-full relative overflow-hidden bg-gradient-to-b from-sky-50 to-white">
+      {/* Background Ornaments */}
+      <Flower className="top-24 left-4 w-8 opacity-40" color="pink" delay={0} />
+      <Flower className="bottom-32 right-6 w-6 opacity-40" color="yellow" delay={1} />
+      <Cloud className="top-8 right-8 w-24 opacity-30" delay={2} />
+      
       <PauseOverlay isPaused={isPaused} onResume={() => setIsPaused(false)} onQuit={onBack} />
 
       {/* Header */}
-      <div className="flex-shrink-0 px-4 py-3 flex items-center gap-3 bg-white/80 backdrop-blur-lg z-20 border-b border-slate-100">
-        <button onClick={onBack} className="text-slate-300 hover:text-slate-500 transition-colors">
-          <XCircle size={28} />
-        </button>
+      <div className="flex-shrink-0 px-4 py-3 flex items-center gap-3 bg-white/80 backdrop-blur-lg z-20 border-b border-slate-100 shadow-sm">
+        <motion.button whileTap={{ scale: 0.9 }} onClick={onBack} className="text-slate-400 hover:text-slate-600 p-1">
+          <XCircle size={28} strokeWidth={2.5} />
+        </motion.button>
         
         <div className="flex-1 flex flex-col gap-1">
-            <div className="flex justify-between text-[10px] font-bold text-slate-400 items-center">
-              <span>SOAL {currentIdx + 1}/{queue.length}</span>
-              {config.mode === 'exam' && (
-                <div className="flex items-center gap-2">
-                    <span className={`flex items-center gap-1 ${timeLeft < 300 ? 'text-red-500' : 'text-slate-600'}`}>
-                        <Clock size={12}/> 
-                        {Math.floor(timeLeft/60)}:{(timeLeft%60).toString().padStart(2,'0')}
-                    </span>
-                    <button onClick={() => setIsPaused(true)} className="bg-slate-100 p-1 rounded text-slate-500 hover:bg-slate-200 transition-colors">
-                        <Pause size={12} fill="currentColor"/>
-                    </button>
-                </div>
-              )}
-            </div>
-            <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div 
-                    className="h-full bg-gradient-to-r from-teal-400 to-teal-500 rounded-full transition-all duration-300"
-                    style={{ width: `${progress}%` }}
-                />
-            </div>
+          <div className="flex justify-between text-xs font-bold text-slate-500 items-center">
+            <span style={{ fontFamily: 'Fredoka, sans-serif' }}>SOAL {currentIdx + 1}/{queue.length}</span>
+            {config.mode === 'exam' && (
+              <div className="flex items-center gap-2">
+                <span className={`flex items-center gap-1 px-2 py-1 rounded-full ${timeLeft < 300 ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600'}`}>
+                  <Clock size={12}/> {Math.floor(timeLeft/60)}:{(timeLeft%60).toString().padStart(2,'0')}
+                </span>
+                <button onClick={() => setIsPaused(true)} className="bg-slate-100 p-1.5 rounded-lg text-slate-500 hover:bg-slate-200">
+                  <Pause size={14} fill="currentColor"/>
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+            <motion.div className="h-full bg-gradient-to-r from-orange-400 to-pink-400 rounded-full" initial={{ width: 0 }} animate={{ width: `${progress}%` }} />
+          </div>
         </div>
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto px-4 pb-6">
-         <div className="flex justify-center my-4">
-             <Mascot emotion={mascotState} size="small" />
-         </div>
+      <div className="flex-1 overflow-y-auto px-4 pb-6 relative z-10">
+        <div className="flex justify-center my-4">
+          <RabbitMascot emotion={mascotEmotion} size={130} />
+        </div>
 
-         <div className="text-center mb-6">
-           <h2 className="text-lg font-bold text-slate-700 leading-relaxed font-['Quicksand']">
-             {currentQ.question}
-           </h2>
-         </div>
+        <div className="text-center mb-6">
+          <motion.h2 key={currentIdx} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-xl font-bold text-slate-800 leading-relaxed bg-white/80 backdrop-blur-sm p-4 rounded-2xl shadow-sm border border-slate-100" style={{ fontFamily: 'Fredoka, sans-serif' }}>
+            {currentQ.question}
+          </motion.h2>
+        </div>
 
-         <div className="space-y-2.5 max-w-lg mx-auto">
-            {currentQ.options.map((opt, i) => {
-               let stateClass = "bg-white border-2 border-slate-100 text-slate-600 shadow-sm hover:border-teal-200";
-               
-               if (showFeedback || (config.mode === 'exam' && selectedOpt === i)) {
-                 if (i === currentQ.correct && showFeedback) {
-                   stateClass = "bg-green-50 border-2 border-green-500 text-green-700";
-                 } else if (selectedOpt === i && !isCorrect && showFeedback) {
-                   stateClass = "bg-red-50 border-2 border-red-400 text-red-700 opacity-60";
-                 } else if (config.mode === 'exam' && selectedOpt === i) {
-                   stateClass = "bg-teal-50 border-2 border-teal-400 text-teal-700";
-                 }
-               }
+        <div className="space-y-3 max-w-lg mx-auto">
+          {currentQ.options.map((opt, i) => {
+            let stateClass = "bg-white border-2 border-slate-100 text-slate-600 shadow-sm hover:border-orange-200 hover:bg-white";
+            if (showFeedback || (config.mode === 'exam' && selectedOpt === i)) {
+              if (i === currentQ.correct && showFeedback) stateClass = "bg-green-100 border-2 border-green-400 text-green-700 shadow-md";
+              else if (selectedOpt === i && !isCorrect && showFeedback) stateClass = "bg-red-100 border-2 border-red-300 text-red-700 opacity-70";
+              else if (config.mode === 'exam' && selectedOpt === i) stateClass = "bg-orange-100 border-2 border-orange-300 text-orange-700";
+            }
 
-               return (
-                 <button
-                   key={i}
-                   onClick={() => handleAnswer(i)}
-                   disabled={showFeedback || isPaused}
-                   className={`w-full p-3 rounded-xl text-left font-semibold text-sm transition-all flex items-center gap-3 active:scale-[0.98] ${stateClass}`}
-                 >
-                   <div className={`min-w-[26px] h-[26px] rounded-lg flex items-center justify-center text-xs font-black border-2 ${showFeedback && i === currentQ.correct ? 'bg-green-500 border-green-500 text-white' : 'bg-slate-100 border-slate-200 text-slate-400'}`}>
-                     {String.fromCharCode(65 + i)}
-                   </div>
-                   <span className="font-['Quicksand']">{opt}</span>
-                 </button>
-               )
-            })}
-         </div>
-
-         {showFeedback && (
-            <div className={`mt-5 p-4 rounded-2xl max-w-lg mx-auto ${isCorrect ? 'bg-green-50 border border-green-100' : 'bg-red-50 border border-red-100'}`}>
-                <div className="flex items-center gap-2 mb-2">
-                    {isCorrect 
-                        ? <span className="text-green-600 font-black text-sm">YAY! BENAR! 🎉</span>
-                        : <span className="text-red-500 font-black text-sm">YAH, KURANG TEPAT 😅</span>
-                    }
+            return (
+              <motion.button key={i} onClick={() => handleAnswer(i)} disabled={showFeedback || isPaused} whileHover={{ scale: 1.02, x: 4 }} whileTap={{ scale: 0.98 }} className={`w-full p-4 rounded-2xl text-left font-semibold text-sm transition-all flex items-center gap-4 ${stateClass}`} style={{ fontFamily: 'Nunito, sans-serif' }}>
+                <div className={`min-w-[32px] h-[32px] rounded-xl flex items-center justify-center text-sm font-black border-2 ${showFeedback && i === currentQ.correct ? 'bg-green-500 border-green-500 text-white' : 'bg-slate-100 border-slate-200 text-slate-400'}`}>
+                  {String.fromCharCode(65 + i)}
                 </div>
-                <p className="text-slate-600 text-xs leading-relaxed mb-4 font-['Quicksand']">
-                    <span className="font-bold">Penjelasan:</span> {currentQ.explanation}
-                </p>
-                
-                <JuicyButton 
-                    onClick={nextQuestion} 
-                    className="w-full !py-3 text-sm"
-                    colorClass={isCorrect ? "bg-green-500" : "bg-red-500"}
-                    shadowClass={isCorrect ? "border-b-4 border-green-700" : "border-b-4 border-red-700"}
-                >
-                    LANJUT <ArrowRight size={16} className="inline ml-1" />
-                </JuicyButton>
-            </div>
-         )}
+                <span className="text-base">{opt}</span>
+                {showFeedback && i === currentQ.correct && <span className="ml-auto text-xl">✨</span>}
+                {showFeedback && selectedOpt === i && !isCorrect && <span className="ml-auto text-xl">😅</span>}
+              </motion.button>
+            )
+          })}
+        </div>
+
+        <AnimatePresence>
+          {showFeedback && (
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className={`mt-6 p-5 rounded-3xl max-w-lg mx-auto shadow-xl border-2 ${isCorrect ? 'bg-green-50 border-green-200' : 'bg-orange-50 border-orange-200'}`}>
+              <div className="flex items-center gap-3 mb-3">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${isCorrect ? 'bg-green-400' : 'bg-orange-400'}`}>
+                  {isCorrect ? '🎉' : '💡'}
+                </div>
+                <span className={`font-black text-lg ${isCorrect ? 'text-green-600' : 'text-orange-600'}`} style={{ fontFamily: 'Fredoka, sans-serif' }}>
+                  {isCorrect ? 'Jawaban Benar!' : 'Belum Tepat'}
+                </span>
+              </div>
+              <p className="text-slate-600 text-sm leading-relaxed mb-4" style={{ fontFamily: 'Nunito, sans-serif' }}>
+                <span className="font-bold text-slate-700">Penjelasan:</span> {currentQ.explanation}
+              </p>
+              <JuicyButton onClick={nextQuestion} className="w-full !py-3" colorClass={isCorrect ? "bg-green-400" : "bg-orange-400"} shadowClass={isCorrect ? "border-b-4 border-green-600" : "border-b-4 border-orange-600"}>
+                {currentIdx < queue.length - 1 ? 'Lanjut' : 'Lihat Hasil'} <ArrowRight size={18} className="inline ml-2" />
+              </JuicyButton>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
 };
 
-// D. Result Screen
 const ResultScreen = ({ score, totalQ, onHome }) => {
   const maxScore = totalQ * (totalQ === 40 ? 5 : 10);
-  const isPass = score > maxScore / 2; 
-
+  const percentage = Math.round((score / maxScore) * 100);
+  const isPass = percentage >= 60;
+  
   useEffect(() => {
     if (isPass) {
-      const audio = new Audio(SOUNDS.win);
-      audio.play().catch(()=>{});
-      confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
+      confetti({ particleCount: 150, spread: 100, origin: { y: 0.6 }, colors: ['#4ade80', '#f472b6', '#fbbf24', '#60a5fa'] });
     }
   }, [isPass]);
 
   return (
-    <div className="h-full w-full overflow-y-auto bg-gradient-to-b from-teal-50 via-white to-orange-50">
-      <div className="min-h-full flex flex-col items-center justify-center px-6 py-8 font-['Quicksand']">
-        <RabbitIllustration size={90} variant={isPass ? "jumping" : "sitting"} className="mx-auto" />
+    <div className="h-full w-full relative overflow-hidden bg-gradient-to-b from-sky-200 via-pink-50 to-orange-50">
+      {/* Ornaments */}
+      <Flower className="top-20 left-8 w-10" color="pink" delay={0} />
+      <Flower className="top-32 right-12 w-8" color="yellow" delay={1} />
+      <Flower className="bottom-40 left-12 w-6" color="purple" delay={0.5} />
+      <Cloud className="top-10 right-8 w-32" delay={0} />
+      <Cloud className="bottom-20 left-6 w-28" delay={2} />
+      <Butterfly className="top-1/3 left-[15%] w-6" color="#F472B6" />
+      
+      <div className="relative z-10 h-full flex flex-col items-center justify-center px-6 py-8">
+        <motion.div initial={{ scale: 0, rotate: -180 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 200 }} className="mb-4">
+          <RabbitMascot size={180} emotion={isPass ? "happy" : "sad"} />
+        </motion.div>
         
-        <div className="mt-4 text-center">
-          <h2 className="text-2xl font-bold text-slate-800 mb-1">
-            {isPass ? "KEREN BANGET!" : "JANGAN NYERAH!"}
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="text-center mb-6">
+          <h2 className="text-3xl font-bold text-slate-800 mb-2" style={{ fontFamily: 'Fredoka, sans-serif' }}>
+            {isPass ? "KEREN BANGET! 🎊" : "JANGAN NYERAH! 💪"}
           </h2>
-          <p className="text-slate-400 font-semibold text-sm">Skor kamu</p>
-        </div>
+          <p className="text-slate-500 font-medium">
+            {isPass ? "Kelinci kecil bangga padamu!" : "Coba lagi yuk, pasti bisa!"}
+          </p>
+        </motion.div>
 
-        <div className="relative my-6">
-            <div className="absolute inset-0 bg-teal-200 blur-2xl opacity-30 rounded-full scale-150"></div>
-            <div className="text-6xl font-bold text-teal-500 relative">
-              {score}
-            </div>
-        </div>
+        <motion.div initial={{ scale: 0.8 }} animate={{ scale: 1 }} transition={{ delay: 0.5, type: "spring" }} className="relative mb-8">
+          <div className="absolute inset-0 bg-gradient-to-r from-orange-300 to-pink-300 blur-2xl opacity-40 rounded-full scale-150 animate-pulse"></div>
+          <div className="relative bg-white rounded-3xl p-6 shadow-xl border-4 border-orange-100">
+            <div className="text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-pink-500" style={{ fontFamily: 'Fredoka, sans-serif' }}>{score}</div>
+            <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mt-1">Total XP</div>
+          </div>
+        </motion.div>
 
-        <div className="grid grid-cols-2 gap-3 w-full max-w-xs mb-6">
-           <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-lg text-center">
-              <div className="text-[9px] font-bold text-slate-300 uppercase">Soal</div>
-              <div className="text-xl font-bold text-slate-700">{totalQ}</div>
-           </div>
-           <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-lg text-center">
-              <div className="text-[9px] font-bold text-slate-300 uppercase">XP</div>
-              <div className="text-xl font-bold text-yellow-500">+{score}</div>
-           </div>
-        </div>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }} className="grid grid-cols-3 gap-3 w-full max-w-xs mb-8">
+          <div className="bg-white/80 backdrop-blur p-3 rounded-2xl border border-white shadow-lg text-center">
+            <div className="text-lg font-bold text-slate-700">{totalQ}</div>
+            <div className="text-[10px] text-slate-400 font-bold">SOAL</div>
+          </div>
+          <div className="bg-white/80 backdrop-blur p-3 rounded-2xl border border-white shadow-lg text-center">
+            <div className="text-lg font-bold text-green-500">{percentage}%</div>
+            <div className="text-[10px] text-slate-400 font-bold">AKURASI</div>
+          </div>
+          <div className="bg-white/80 backdrop-blur p-3 rounded-2xl border border-white shadow-lg text-center">
+            <div className="text-lg font-bold text-yellow-500">+{score}</div>
+            <div className="text-[10px] text-slate-400 font-bold">XP</div>
+          </div>
+        </motion.div>
 
-        <div className="w-full max-w-xs">
-          <JuicyButton 
-            onClick={onHome} 
-            className="w-full text-sm"
-            colorClass="bg-gradient-to-r from-slate-600 to-slate-700"
-            shadowClass="border-b-4 border-slate-800"
-          >
-            KEMBALI KE MENU
+        <motion.div initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.9 }} className="w-full max-w-xs">
+          <JuicyButton onClick={onHome} className="w-full text-lg" colorClass="bg-gradient-to-r from-slate-600 to-slate-700" shadowClass="border-b-4 border-slate-800" icon={Heart}>
+            Kembali ke Menu
           </JuicyButton>
-        </div>
+        </motion.div>
       </div>
     </div>
   );
@@ -858,13 +775,31 @@ const App = () => {
   };
 
   return (
-    <div className="h-screen w-screen overflow-hidden font-sans bg-slate-200">
+    <div className="h-screen w-screen overflow-hidden font-sans bg-slate-100">
       <ConfirmationModal isOpen={showConfirm} onClose={() => setShowConfirm(false)} onConfirm={handleConfirmStart} mode={confirmConfig?.mode} />
       
-      {screen === 'home' && <HomeScreen userStats={userStats} onStart={handleStartRequest} />}
-      {screen === 'map' && <MapScreen onBack={() => setScreen('home')} onLevelSelect={(level) => handleStartRequest('practice', level)} />}
-      {screen === 'game' && <GameScreen config={gameConfig} onBack={() => setScreen('home')} onFinish={handleFinishGame} />}
-      {screen === 'result' && <ResultScreen score={lastResult.score} totalQ={lastResult.total} onHome={() => setScreen('home')} />}
+      <AnimatePresence mode="wait">
+        {screen === 'home' && (
+          <motion.div key="home" className="h-full w-full" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}>
+            <HomeScreen userStats={userStats} onStart={handleStartRequest} />
+          </motion.div>
+        )}
+        {screen === 'map' && (
+          <motion.div key="map" className="h-full w-full" initial={{opacity:0, x:300}} animate={{opacity:1, x:0}} exit={{opacity:0, x:-300}}>
+            <MapScreen onBack={() => setScreen('home')} onLevelSelect={(level) => handleStartRequest('practice', level)} />
+          </motion.div>
+        )}
+        {screen === 'game' && (
+          <motion.div key="game" className="h-full w-full" initial={{opacity:0, scale:0.9}} animate={{opacity:1, scale:1}} exit={{opacity:0, scale:1.1}}>
+            <GameScreen config={gameConfig} onBack={() => setScreen('home')} onFinish={handleFinishGame} />
+          </motion.div>
+        )}
+        {screen === 'result' && (
+          <motion.div key="result" className="h-full w-full" initial={{opacity:0, y:100}} animate={{opacity:1, y:0}} exit={{opacity:0, y:-100}}>
+            <ResultScreen score={lastResult.score} totalQ={lastResult.total} onHome={() => setScreen('home')} />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
